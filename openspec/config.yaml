@@ -1,0 +1,59 @@
+schema: spec-driven
+
+# Project context shown to the AI when generating proposals, designs, specs, and tasks.
+context: |
+  ## Repo shape
+  Two independent npm packages in one repo:
+  - **Root** — Node.js (ESM, Node ≥ 20) sandbox under `src/skills/` for practising Agent Skills. Code there is intentionally riddled with ESLint violations and broken Jest assertions for exercises; do not "fix" it unless that is the task.
+  - **`frontend/`** — Self-contained React 19 + TypeScript + Vite vehicle management MVP. Backend is mocked entirely with MSW (only in `import.meta.env.DEV`). `build` and `preview` deliberately have no backend.
+
+  ## Tech stack
+  - Frontend: React 19, TypeScript, Vite, React Router v6, Tailwind v3, shadcn/ui, recharts (via shadcn `chart`), sonner, lucide-react.
+  - Mock backend: MSW (Mock Service Worker), in-memory store at `frontend/src/mocks/db.ts`.
+  - Root sandbox: Node.js ESM, Jest (run with `--experimental-vm-modules`), ESLint flat config.
+  - Tooling: husky pre-commit (parallel `npm run lint` + `npm test` on root only).
+  - Path alias: `@/*` → `frontend/src/*` (Vite + tsconfig).
+
+  ## Architecture conventions (frontend)
+  - Auth is pure client-side: `localStorage` holds `token` / `role` / `name`. `admin` username = admin role; any other non-empty username = user role.
+  - Route guards: `ProtectedRoute` (token required) wraps everything; `AdminRoute` (role === 'admin') wraps admin-only pages like `/employees`.
+  - API layer: domain modules in `frontend/src/api/` call `/api/...` via `client.ts`, which auto-attaches `Authorization: Bearer <token>` and throws `ApiError` on non-2xx.
+  - MSW handlers split per domain (`handlers.auth.ts`, `handlers.vehicles.ts`, `handlers.employees.ts`, `handlers.stats.ts`) and aggregated in `handlers.ts`.
+
+  ## Existing capabilities (under `openspec/specs/`)
+  `auth`, `dashboard`, `vehicle-management`, `employee-management`, `mock-api`. New work should extend these where possible rather than introducing parallel capabilities.
+
+  ## Conventions
+  - Commits: Conventional Commits, scope in lowercase, **subject in Traditional Chinese**, ≤ 50 chars, no trailing period, verb-first (新增 / 調整 / 修正 / 移除 / 重構). The `git-smart-commit` skill encodes the full grouping rules.
+  - Spec files use Traditional Chinese for requirement and scenario text, with SHALL / MUST / WHEN / THEN keywords kept in English.
+  - Prefer extending existing files over creating new ones. UI components live under `frontend/src/components/` (shadcn primitives in `components/ui/`); pages under `frontend/src/pages/`.
+  - When changing API contracts, update the matching MSW handler and the `mock-api` capability spec in the same change.
+
+# Per-artifact rules surfaced to the AI when generating each artifact type.
+rules:
+  proposal:
+    - Write in Traditional Chinese; keep total length under ~500 words.
+    - Required sections: Why, What Changes, Capabilities (New / Modified), Impact.
+    - In "Capabilities", reuse existing capability names (`auth`, `dashboard`, `vehicle-management`, `employee-management`, `mock-api`) before inventing new ones.
+    - In "Impact", call out whether the change affects only `frontend/`, only the root sandbox, or both — they are independent packages.
+    - Include a "Non-goals" line whenever scope is ambiguous.
+
+  design:
+    - Only create a design doc when the change introduces a new capability, crosses package boundaries, or changes an API contract. Skip it for pure UI tweaks or copy changes.
+    - Document MSW handler changes alongside the frontend changes — the mock contract IS the API contract in this repo.
+    - Note any localStorage keys touched (`token`, `role`, `name`) and any route-guard implications.
+    - Call out whether the change works under `npm run build` / `preview` (which have no MSW) or is dev-only.
+
+  spec:
+    - Use the existing format: `### Requirement:` headings, with at least one `#### Scenario:` per requirement, written as `- **WHEN** ... \n- **THEN** ...` bullets.
+    - Requirement and scenario prose in Traditional Chinese; keep SHALL / MUST / WHEN / THEN in English.
+    - Each requirement needs at least one happy-path scenario and at least one failure / edge-case scenario (e.g. unauthenticated, wrong role, empty input, 4xx response).
+    - Reference concrete artifacts when relevant: route paths (`/login`, `/employees`), API paths (`/api/login`, `/api/vehicles`), localStorage keys, role values (`admin` / `user`).
+    - Place specs under `openspec/specs/<capability>/spec.md`; one capability per directory.
+
+  tasks:
+    - Group tasks by layer in this order: types → API client → MSW handlers → pages/components → routes → tests/docs. Do not interleave layers.
+    - Each task should be completable in roughly ≤ 2 hours and produce at least one commit.
+    - Tasks that touch the API contract MUST list both the `frontend/src/api/<domain>.ts` change and the matching `frontend/src/mocks/handlers.<domain>.ts` change.
+    - Include a final task to run `npm run lint` (frontend) and confirm `npm run dev` boots with `[MSW] Mocking enabled.` in the console for any frontend change.
+    - For root-sandbox changes, the final task should be `npm run lint && npm test` from repo root.
