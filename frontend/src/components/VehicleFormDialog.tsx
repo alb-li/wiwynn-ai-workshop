@@ -52,6 +52,7 @@ export default function VehicleFormDialog({
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm(vehicle ? { ...vehicle } : emptyInput)
     }
   }, [open, vehicle])

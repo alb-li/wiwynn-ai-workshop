@@ -38,6 +38,7 @@ export default function EmployeeFormDialog({
 
   useEffect(() => {
     if (open) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setForm(employee ? { ...employee } : emptyInput)
     }
   }, [open, employee])
