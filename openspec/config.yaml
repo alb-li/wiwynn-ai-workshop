@@ -33,10 +33,10 @@ context: |
 rules:
   proposal:
     - Write in Traditional Chinese; keep total length under ~500 words.
-    - Required sections: Why, What Changes, Capabilities (New / Modified), Impact.
-    - In "Capabilities", reuse existing capability names (`auth`, `dashboard`, `vehicle-management`, `employee-management`, `mock-api`) before inventing new ones.
-    - In "Impact", call out whether the change affects only `frontend/`, only the root sandbox, or both — they are independent packages.
-    - Include a "Non-goals" line whenever scope is ambiguous.
+    - 'Required sections — Why, What Changes, Capabilities (New / Modified), Impact.'
+    - In Capabilities, reuse existing capability names (`auth`, `dashboard`, `vehicle-management`, `employee-management`, `mock-api`) before inventing new ones.
+    - In Impact, call out whether the change affects only `frontend/`, only the root sandbox, or both — they are independent packages.
+    - Include a Non-goals section whenever scope is ambiguous.
 
   design:
     - Only create a design doc when the change introduces a new capability, crosses package boundaries, or changes an API contract. Skip it for pure UI tweaks or copy changes.
@@ -44,15 +44,15 @@ rules:
     - Note any localStorage keys touched (`token`, `role`, `name`) and any route-guard implications.
     - Call out whether the change works under `npm run build` / `preview` (which have no MSW) or is dev-only.
 
-  spec:
-    - Use the existing format: `### Requirement:` headings, with at least one `#### Scenario:` per requirement, written as `- **WHEN** ... \n- **THEN** ...` bullets.
+  specs:
+    - 'Use the existing format — `### Requirement:` headings, with at least one `#### Scenario:` per requirement, written as `- **WHEN** ...` then `- **THEN** ...` bullets.'
     - Requirement and scenario prose in Traditional Chinese; keep SHALL / MUST / WHEN / THEN in English.
     - Each requirement needs at least one happy-path scenario and at least one failure / edge-case scenario (e.g. unauthenticated, wrong role, empty input, 4xx response).
-    - Reference concrete artifacts when relevant: route paths (`/login`, `/employees`), API paths (`/api/login`, `/api/vehicles`), localStorage keys, role values (`admin` / `user`).
+    - 'Reference concrete artifacts when relevant — route paths (`/login`, `/employees`), API paths (`/api/login`, `/api/vehicles`), localStorage keys, role values (`admin` / `user`).'
     - Place specs under `openspec/specs/<capability>/spec.md`; one capability per directory.
 
   tasks:
-    - Group tasks by layer in this order: types → API client → MSW handlers → pages/components → routes → tests/docs. Do not interleave layers.
+    - 'Group tasks by layer in this order — types → API client → MSW handlers → pages/components → routes → tests/docs. Do not interleave layers.'
     - Each task should be completable in roughly ≤ 2 hours and produce at least one commit.
     - Tasks that touch the API contract MUST list both the `frontend/src/api/<domain>.ts` change and the matching `frontend/src/mocks/handlers.<domain>.ts` change.
     - Include a final task to run `npm run lint` (frontend) and confirm `npm run dev` boots with `[MSW] Mocking enabled.` in the console for any frontend change.
