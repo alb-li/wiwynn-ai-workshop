@@ -1,26 +1,37 @@
 import { http, HttpResponse } from 'msw'
+import { pushEvent } from '@/mocks/db'
+import { encodeToken } from '@/mocks/util'
 import type { LoginRequest, LoginResponse } from '@/types/auth'
 
 export const authHandlers = [
   http.post('/api/login', async ({ request }) => {
     const body = (await request.json()) as LoginRequest
+    const username = body?.username?.trim() ?? ''
 
-    if (!body?.username?.trim() || !body?.password?.trim()) {
+    if (!username || !body?.password?.trim()) {
+      pushEvent({
+        type: 'login.failure',
+        actor: username || 'unknown',
+        targetType: null,
+        targetId: null,
+        summary: '登入失敗',
+      })
       return HttpResponse.json({ message: '帳號或密碼不可為空' }, { status: 401 })
     }
 
-    if (body.username === 'admin') {
-      return HttpResponse.json<LoginResponse>({
-        token: 'mock-admin-token',
-        role: 'admin',
-        name: 'Admin',
-      })
-    }
+    const isAdmin = username === 'admin'
+    pushEvent({
+      type: 'login.success',
+      actor: username,
+      targetType: null,
+      targetId: null,
+      summary: `${username} 登入成功`,
+    })
 
     return HttpResponse.json<LoginResponse>({
-      token: 'mock-user-token',
-      role: 'user',
-      name: body.username,
+      token: encodeToken(username),
+      role: isAdmin ? 'admin' : 'user',
+      name: isAdmin ? 'Admin' : username,
     })
   }),
 ]

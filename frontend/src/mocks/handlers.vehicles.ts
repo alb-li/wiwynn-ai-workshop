@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
-import { db, nextId } from '@/mocks/db'
+import { db, nextId, pushEvent } from '@/mocks/db'
+import { actorFromRequest } from '@/mocks/util'
 import type { Vehicle, VehicleInput } from '@/types/vehicle'
 
 export const vehicleHandlers = [
@@ -13,6 +14,13 @@ export const vehicleHandlers = [
     }
     const created: Vehicle = { id: nextId('v'), ...input }
     db.vehicles.push(created)
+    pushEvent({
+      type: 'vehicle.create',
+      actor: actorFromRequest(request),
+      targetType: 'vehicle',
+      targetId: created.id,
+      summary: `新增車輛 ${created.plateNumber}`,
+    })
     return HttpResponse.json(created, { status: 201 })
   }),
 
@@ -26,13 +34,28 @@ export const vehicleHandlers = [
     }
 
     db.vehicles[idx] = { ...db.vehicles[idx], ...input }
+    pushEvent({
+      type: 'vehicle.update',
+      actor: actorFromRequest(request),
+      targetType: 'vehicle',
+      targetId: db.vehicles[idx].id,
+      summary: `編輯車輛 ${db.vehicles[idx].plateNumber}`,
+    })
     return HttpResponse.json(db.vehicles[idx])
   }),
 
-  http.delete('/api/vehicles/:id', ({ params }) => {
+  http.delete('/api/vehicles/:id', ({ params, request }) => {
     const idx = db.vehicles.findIndex((v) => v.id === params.id)
     if (idx === -1) return HttpResponse.json({ message: '找不到車輛' }, { status: 404 })
+    const removed = db.vehicles[idx]
     db.vehicles.splice(idx, 1)
+    pushEvent({
+      type: 'vehicle.delete',
+      actor: actorFromRequest(request),
+      targetType: 'vehicle',
+      targetId: removed.id,
+      summary: `刪除車輛 ${removed.plateNumber}`,
+    })
     return new HttpResponse(null, { status: 204 })
   }),
 ]

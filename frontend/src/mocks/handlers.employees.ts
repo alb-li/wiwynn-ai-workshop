@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw'
-import { db, nextId } from '@/mocks/db'
+import { db, nextId, pushEvent } from '@/mocks/db'
+import { actorFromRequest } from '@/mocks/util'
 import type { Employee, EmployeeInput } from '@/types/employee'
 
 export const employeeHandlers = [
@@ -12,6 +13,13 @@ export const employeeHandlers = [
     }
     const created: Employee = { id: nextId('e'), ...input }
     db.employees.push(created)
+    pushEvent({
+      type: 'employee.create',
+      actor: actorFromRequest(request),
+      targetType: 'employee',
+      targetId: created.id,
+      summary: `新增員工 ${created.name}`,
+    })
     return HttpResponse.json(created, { status: 201 })
   }),
 
@@ -25,13 +33,28 @@ export const employeeHandlers = [
     }
 
     db.employees[idx] = { ...db.employees[idx], ...input }
+    pushEvent({
+      type: 'employee.update',
+      actor: actorFromRequest(request),
+      targetType: 'employee',
+      targetId: db.employees[idx].id,
+      summary: `編輯員工 ${db.employees[idx].name}`,
+    })
     return HttpResponse.json(db.employees[idx])
   }),
 
-  http.delete('/api/employees/:id', ({ params }) => {
+  http.delete('/api/employees/:id', ({ params, request }) => {
     const idx = db.employees.findIndex((e) => e.id === params.id)
     if (idx === -1) return HttpResponse.json({ message: '找不到員工' }, { status: 404 })
+    const removed = db.employees[idx]
     db.employees.splice(idx, 1)
+    pushEvent({
+      type: 'employee.delete',
+      actor: actorFromRequest(request),
+      targetType: 'employee',
+      targetId: removed.id,
+      summary: `刪除員工 ${removed.name}`,
+    })
     return new HttpResponse(null, { status: 204 })
   }),
 ]
