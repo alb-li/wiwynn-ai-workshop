@@ -1,3 +1,4 @@
+import type { ActivityEvent } from '@/types/activity-log'
 import type { Employee } from '@/types/employee'
 import type { Vehicle } from '@/types/vehicle'
 
@@ -18,13 +19,25 @@ export const db = {
     { id: 'e4', name: '陳雅婷', email: 'yating@example.com', department: '管理部', position: '車隊管理', hiredAt: '2022-01-10' },
     { id: 'e5', name: '林建國', email: 'jianguo@example.com', department: '物流部', position: '組長', hiredAt: '2018-09-05' },
   ] as Employee[],
+
+  events: [] as ActivityEvent[],
 }
 
-export function nextId(prefix: 'v' | 'e'): string {
-  const arr = prefix === 'v' ? db.vehicles : db.employees
+export function nextId(prefix: 'v' | 'e' | 'a'): string {
+  const arr = prefix === 'v' ? db.vehicles : prefix === 'e' ? db.employees : db.events
   const max = arr.reduce((acc, item) => {
     const n = Number(item.id.slice(1))
     return Number.isFinite(n) && n > acc ? n : acc
   }, 0)
   return `${prefix}${max + 1}`
+}
+
+export function pushEvent(event: Omit<ActivityEvent, 'id' | 'createdAt'>): ActivityEvent {
+  const created: ActivityEvent = {
+    ...event,
+    id: nextId('a'),
+    createdAt: new Date().toISOString(),
+  }
+  db.events.push(created)
+  return created
 }
