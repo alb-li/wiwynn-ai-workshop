@@ -1,4 +1,4 @@
-import { LayoutDashboard, Car, Users, LogOut } from 'lucide-react'
+import { LayoutDashboard, Car, Users, History, LogOut } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { clearSession, getName, isAdmin } from '@/lib/auth'
@@ -39,10 +39,16 @@ export default function AppSidebar() {
           車輛管理
         </NavLink>
         {admin && (
-          <NavLink to="/employees" className={navItem}>
-            <Users className="size-4" />
-            員工管理
-          </NavLink>
+          <>
+            <NavLink to="/employees" className={navItem}>
+              <Users className="size-4" />
+              員工管理
+            </NavLink>
+            <NavLink to="/activity-log" className={navItem}>
+              <History className="size-4" />
+              使用者紀錄
+            </NavLink>
+          </>
         )}
       </nav>
 
